@@ -1,0 +1,6 @@
+node_modules/
+informes/
+paquetes/
+docs/mantenimiento/vigilados-historial.csv
+docs/mantenimiento/vigilante/
+.env

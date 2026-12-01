@@ -1,0 +1,17 @@
+{
+  "name": "chaska-agent-ready",
+  "version": "0.1.0",
+  "description": "Auditor web, paquete de mejoras, gemelo Markdown y servidor MCP para que un sitio sea legible por personas y por agentes de IA. Sin dependencias.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Chaska Developer Technologies <hola@chaskadev.com> (https://chaskadev.com)",
+  "homepage": "https://chaskadev.com/auditor/",
+  "keywords": ["seo", "geo", "aeo", "agent-ready", "mcp", "llms.txt", "markdown", "audit", "lighthouse"],
+  "scripts": {
+    "test": "node --test src/auditor.test.js src/mcp.test.mjs",
+    "motor": "node tools/motor.mjs",
+    "informe": "node tools/informe_visita.mjs",
+    "vigilante": "node tools/vigilante.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
