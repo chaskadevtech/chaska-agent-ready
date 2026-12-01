@@ -1,0 +1,23 @@
+name: "Chaska agent-ready check"
+description: "Revisa una web publica (velocidad, SEO tecnico, visibilidad para IA, datos de empresa y seguridad) y falla si baja de una nota minima."
+author: "Chaska Developer Technologies"
+branding:
+  icon: "check-circle"
+  color: "blue"
+inputs:
+  url:
+    description: "Direccion de la web a revisar (publica, http o https)"
+    required: true
+  min-score:
+    description: "Nota general minima (0-100)"
+    required: false
+    default: "70"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+    - name: Revisar
+      shell: bash
+      run: node "${{ github.action_path }}/tools/check.mjs" "${{ inputs.url }}" --min "${{ inputs.min-score }}"

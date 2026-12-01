@@ -11,7 +11,8 @@
     "test": "node --test src/auditor.test.js src/mcp.test.mjs",
     "motor": "node tools/motor.mjs",
     "informe": "node tools/informe_visita.mjs",
-    "vigilante": "node tools/vigilante.mjs"
+    "vigilante": "node tools/vigilante.mjs",
+    "check": "node tools/check.mjs"
   },
   "engines": { "node": ">=20" }
 }
