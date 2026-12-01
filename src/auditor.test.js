@@ -144,3 +144,10 @@ test('peso de imagenes: se mide por content-length y baja la nota si son pesadas
   assert.equal(r.metricas.imagen_mayor_kb, 2048);
   assert.ok(r.hallazgos.some(h => /imágenes revisadas pesan 3072 KB/.test(h.que_pasa)));
 });
+
+test('JSON-LD anidado: un WebPage que cita a su empresa cuenta como dato de negocio', async () => {
+  const html = SANO.replace(/<script type="application\/ld\+json">.*?<\/script>/, '<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"x","publisher":{"@type":"LocalBusiness","name":"Pepe"}}</script>');
+  const r = await auditarUrl('ok.com', mk({ ...fresco(), 'https://ok.com/': () => new Response(html, { status: 200, headers: H }) }), DNS);
+  assert.ok(r.metricas.tipos_json_ld.includes('LocalBusiness'));
+  assert.ok(!r.hallazgos.some(h => /ninguno describe a tu negocio/.test(h.que_pasa)));
+});

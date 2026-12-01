@@ -143,8 +143,10 @@ function textoVisible(html) {
 }
 function tiposJsonLd(html) {
   const tipos = new Set(); const re = /<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi; let m;
-  const rec = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(rec);
-    const t = o['@type']; (Array.isArray(t) ? t : t ? [t] : []).forEach(x => typeof x === 'string' && tipos.add(x.slice(0, 40))); if (o['@graph']) rec(o['@graph']); };
+  const rec = (o, prof = 0) => { if (!o || typeof o !== 'object' || prof > 4) return; if (Array.isArray(o)) return o.forEach(x => rec(x, prof));
+    const t = o['@type']; (Array.isArray(t) ? t : t ? [t] : []).forEach(x => typeof x === 'string' && tipos.add(x.slice(0, 40)));
+    // Tambien entidades anidadas (publisher, about, provider...): un WebPage que cita a su empresa describe al negocio.
+    for (const [k, v] of Object.entries(o)) if (k !== '@context' && v && typeof v === 'object') rec(v, prof + 1); };
   while ((m = re.exec(html))) { try { rec(JSON.parse(m[1])); } catch {} }
   return [...tipos].slice(0, 15);
 }
