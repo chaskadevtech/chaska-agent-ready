@@ -101,6 +101,7 @@ async function main() {
   const informe = join(dir, "informe.html");
   let lh = null;
   if (conLh) { try { lh = await medirLighthouse(base); writeFileSync(join(dir, "lighthouse.json"), JSON.stringify(lh, null, 2), "utf8"); } catch (e) { console.log("   (Lighthouse no disponible: " + e.message + ")"); } }
+  if (conLh && lh) for (const x of paginas) { try { const m = await medirLighthouse(x.u); x.lh = `Lighthouse ${m.notas.rendimiento} · LCP ${m.metricas.lcp_s} s · ${m.metricas.peso_total_kb} KB`; } catch { /* sin medicion de esa pagina */ } }
   writeFileSync(informe, htmlInforme(nombre, r, fecha, lh), "utf8");
   writeFileSync(join(pq, "jsonld-localbusiness.json"), JSON.stringify(jsonLdBorrador(nombre, d, base), null, 2), "utf8");
   writeFileSync(join(pq, "robots.sugerido.txt"), rs.texto, "utf8");
@@ -113,7 +114,7 @@ Rendimiento ${lh.notas.rendimiento} · Accesibilidad ${lh.notas.accesibilidad} �
 LCP ${lh.metricas.lcp_s} s · CLS ${lh.metricas.cls} · TBT ${lh.metricas.tbt_ms} ms · peso ${lh.metricas.peso_total_kb} KB
 Puntos por mejorar: ${lh.fallos.join('; ') || 'ninguno'}
 
-` : ''}${paginas.length ? `## Otras páginas revisadas (${paginas.length})\n` + paginas.map((x) => `- ${x.t} (${x.u}): nota ${x.nota}${x.top ? " · primero: " + x.top : ""}`).join("\n") + "\n\n" : ""}## Hallazgos del auditor (en orden)\n${pasos || "Sin problemas importantes."}\n\n## Despues de aplicar\nVolver a correr: node tools/motor.mjs "${nombre}" ${base} (la nota debe subir). Verificar en https://chaskadev.com/auditor/.\n`;
+` : ''}${paginas.length ? `## Otras páginas revisadas (${paginas.length})\n` + paginas.map((x) => `- ${x.t} (${x.u}): nota ${x.nota}${x.lh ? " · " + x.lh : ""}${x.top ? " · primero: " + x.top : ""}`).join("\n") + "\n\n" : ""}## Hallazgos del auditor (en orden)\n${pasos || "Sin problemas importantes."}\n\n## Despues de aplicar\nVolver a correr: node tools/motor.mjs "${nombre}" ${base} (la nota debe subir). Verificar en https://chaskadev.com/auditor/.\n`;
   writeFileSync(join(dir, "APLICAR.md"), aplicar, "utf8");
   if (pdf) aPdf(informe);
   console.log(`OK ${nombre}: nota ${r.puntajes.general} · redes ${Object.keys(d.redes).length} · tel ${d.telefonos.length} · enlaces ${d.enlaces.length} · bots bloqueados ${rs.bloqueados.length}\n   ${dir}`);
