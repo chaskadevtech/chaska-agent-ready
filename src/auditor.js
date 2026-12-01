@@ -211,6 +211,16 @@ export async function auditarUrl(entrada, fetchImpl = fetch, opciones = {}) {
   const bots = robots === null ? Object.fromEntries(BOTS.map(b => [b, null])) : Object.fromEntries(BOTS.map(b => [b, robotsPermite(robots, b)]));
   const pesoKB = Math.round(cuerpo.total / 1024);
   const tr = c => (c ? 1 : 0);
+  // Peso de las imagenes: se miden hasta 8 distintas (cabecera content-length, sin descargarlas), con las mismas reglas SSRF.
+  const srcs = [...new Set(imgs.map(t => attr(t, 'src') || attr(t, 'data-src')).filter(x => x && !/^data:/i.test(x)))].slice(0, 8);
+  const medidas = await Promise.all(srcs.map(async x => {
+    try { const u = new URL(x, fin); if (!/^https?:$/.test(u.protocol)) return null;
+      const ir = await pedir(u.href, fetchImpl, { leer: false, timeoutMs: Math.min(timeoutMs, 4000), dns, cache });
+      const n = parseInt(ir.resp.headers.get('content-length') || '', 10); try { await ir.resp.body?.cancel(); } catch {}
+      return Number.isFinite(n) ? n : null; } catch { return null; }
+  }));
+  const conPeso = medidas.filter(n => n !== null);
+  const imgKB = Math.round(conPeso.reduce((a, n) => a + n, 0) / 1024), imgMaxKB = Math.round(Math.max(0, ...conPeso) / 1024);
 
   const sp = (cat, peso, v, que, como) => ({ cat, peso, v, que, como });
   const vel = [
@@ -218,6 +228,7 @@ export async function auditarUrl(entrada, fetchImpl = fetch, opciones = {}) {
     sp('velocidad', 2, pesoKB < 100 ? 1 : pesoKB < 300 ? 0.6 : pesoKB < 1000 ? 0.3 : 0, `La página base pesa ${pesoKB} KB. Mientras más pesa, más tarda en abrirse en celulares con poca señal.`, 'Reduce código innecesario y evita incrustar imágenes o estilos enormes dentro de la página.'),
     sp('velocidad', 1, cuerpo.truncado ? 0 : 1, 'La página es tan grande que no pudimos leerla completa (más de 1,5 MB).', 'Divide el contenido en varias páginas y elimina código repetido.'),
   ];
+  if (conPeso.length) vel.push(sp('velocidad', 3, imgKB < 400 ? 1 : imgKB < 1000 ? 0.6 : imgKB < 2500 ? 0.3 : 0, `Las ${conPeso.length} imágenes revisadas pesan ${imgKB} KB en total (la mayor, ${imgMaxKB} KB). Imágenes grandes son la causa más común de que una web tarde en abrirse en celular.`, 'Comprime las imágenes (formato WebP o AVIF), ajusta su tamaño al que se muestra y carga las de abajo solo cuando se necesiten.'));
   if (!esHtml) vel.push(sp('velocidad', 2, 0, 'La dirección no devuelve una página web (HTML).', 'Comprueba que la dirección lleve a una página y no a un archivo.'));
   const seo = [
     sp('seo_tecnico', 3, resp.status === 200 ? 1 : 0, `Tu página respondió con el código ${resp.status} en lugar de abrirse con normalidad.`, 'Revisa que la dirección exista y que el servidor la entregue sin errores.'),
@@ -263,7 +274,7 @@ export async function auditarUrl(entrada, fetchImpl = fetch, opciones = {}) {
       tiempo_ms: ms, peso_html_kb: pesoKB, html_truncado: cuerpo.truncado,
       titulo: esc(titulo.slice(0, 120)), largo_titulo: titulo.length, largo_descripcion: desc.length, cantidad_h1: h1s,
       canonical, viewport, lang: esc(lang.slice(0, 20)), tipos_json_ld: jsonld.map(esc), open_graph: og.map(esc),
-      imagenes_total: imgs.length, imagenes_sin_alt: sinAlt,
+      imagenes_total: imgs.length, imagenes_sin_alt: sinAlt, imagenes_medidas: conPeso.length, imagenes_peso_kb: imgKB, imagen_mayor_kb: imgMaxKB,
       robots_txt: robots !== null, bots_permitidos: bots, sitemap_xml: sitemap,
       cabeceras: { hsts: !!h('strict-transport-security'), csp: !!h('content-security-policy'), x_content_type_options: /nosniff/i.test(h('x-content-type-options') || '') },
       caracteres_texto_visible: nTexto,

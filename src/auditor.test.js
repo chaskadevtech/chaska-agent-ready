@@ -134,3 +134,13 @@ test('revisarLimite con max y prefijo', async () => {
   assert.equal((await revisarLimite(kv, '1.1.1.1', { max: 2, prefijo: 'hola:' })).permitido, false);
   assert.ok([...m.keys()].every(k => k.startsWith('hola:')));
 });
+
+test('peso de imagenes: se mide por content-length y baja la nota si son pesadas', async () => {
+  const pesadas = SANO.replace('<img src="a.jpg" alt="pan">', '<img src="a.jpg" alt="a"><img src="b.jpg" alt="b">');
+  const rutas = { ...fresco(), 'https://ok.com/': () => new Response(pesadas, { status: 200, headers: H }), '/a.jpg': () => new Response(null, { status: 200, headers: { 'content-length': String(2 * 1024 * 1024) } }), '/b.jpg': () => new Response(null, { status: 200, headers: { 'content-length': String(1024 * 1024) } }) };
+  const r = await auditarUrl('ok.com', mk(rutas), DNS);
+  assert.equal(r.metricas.imagenes_medidas, 2);
+  assert.equal(r.metricas.imagenes_peso_kb, 3072);
+  assert.equal(r.metricas.imagen_mayor_kb, 2048);
+  assert.ok(r.hallazgos.some(h => /imágenes revisadas pesan 3072 KB/.test(h.que_pasa)));
+});

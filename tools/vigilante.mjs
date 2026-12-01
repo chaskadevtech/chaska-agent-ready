@@ -15,6 +15,7 @@ const LISTA = join(DOC, "vigilados.json");
 const CSV = join(DOC, "vigilados-historial.csv");
 const conLh = process.argv.includes("--lh");
 const UMBRAL_BAJADA = 5; // puntos de nota general
+const LCP_MAX_S = 2.5, PESO_MAX_KB = 2048, IMG_MAX_KB = 1500; // umbrales de web.dev para celular
 
 function leerHistorial() {
   if (!existsSync(CSV)) return [];
@@ -40,6 +41,9 @@ async function main() {
     const delta = ant ? p.general - ant.general : null;
     let estado = ant ? (delta <= -UMBRAL_BAJADA ? "bajo" : delta >= UMBRAL_BAJADA ? "mejoro" : "igual") : "primera";
     if (estado === "bajo") avisos.push(`${s.nombre}: bajo ${-delta} puntos (${ant.general} → ${p.general})`);
+    if (lh && lh.metricas.lcp_s > LCP_MAX_S) avisos.push(`${s.nombre}: el contenido principal tarda ${lh.metricas.lcp_s} s en celular (limite ${LCP_MAX_S} s)`);
+    if (lh && lh.metricas.peso_total_kb > PESO_MAX_KB) avisos.push(`${s.nombre}: la pagina pesa ${lh.metricas.peso_total_kb} KB (limite ${PESO_MAX_KB} KB)`);
+    if ((r.metricas.imagenes_peso_kb || 0) > IMG_MAX_KB) avisos.push(`${s.nombre}: las imagenes revisadas pesan ${r.metricas.imagenes_peso_kb} KB (limite ${IMG_MAX_KB} KB)`);
     appendFileSync(CSV, `${hoy},${s.url},"${s.nombre}",${p.general},${p.velocidad},${p.seo_tecnico},${p.visible_para_ia},${p.datos_de_empresa},${p.seguridad},${lh?.notas.rendimiento ?? ""},${lh?.notas.accesibilidad ?? ""},${lh?.metricas.lcp_s ?? ""},${estado}\n`);
     filas.push({ s, p, lh, delta, estado, top: (r.hallazgos || []).slice(0, 2).map((h) => h.que_pasa) });
   }
