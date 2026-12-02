@@ -1,6 +1,6 @@
 // Revisa TODAS las paginas de un sitio (via sitemap.xml) con el motor y, opcionalmente, Lighthouse.
 // Uso: node tools/sitio_completo.mjs https://chaskadev.com [--lh] [--max 80]
-// Salida: docs/auditorias/AAAA-MM-DD-sitio-completo.md y .json (peores paginas primero). Solo lectura.
+// Salida: docs/auditorias/AAAA-MM-DD-<dominio>-sitio-completo.md y .json (peores paginas primero). Solo lectura.
 import { auditarUrl } from "../src/auditor.js";
 import { medirLighthouse } from "./lh.mjs";
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -33,6 +33,7 @@ const prom = (k) => Math.round(filas.filter((f) => f.motor).reduce((s, f) => s +
 const promLh = (k) => conLh ? Math.round(filas.filter((f) => f.lh).reduce((s, f) => s + f.lh[k], 0) / Math.max(1, filas.filter((f) => f.lh).length)) : null;
 const md = `# Sitio completo ${base} · ${hoy}\n\nPaginas: ${filas.length} · promedio motor: general ${prom("general")}, velocidad ${prom("velocidad")}, SEO ${prom("seo_tecnico")}, IA ${prom("visible_para_ia")}, datos ${prom("datos_de_empresa")}, seguridad ${prom("seguridad")}${conLh ? ` · promedio Lighthouse: rendimiento ${promLh("rendimiento")}, accesibilidad ${promLh("accesibilidad")}, buenas practicas ${promLh("buenas_practicas")}, SEO ${promLh("seo")}` : ""}\n\n## Peores primero\n| Pagina | Motor | Lighthouse (rend/acc/bp/seo) | LCP | CLS | KB | Primer problema |\n|---|---|---|---|---|---|---|\n` +
   orden.map((f) => `| ${f.url.replace(base, "") || "/"} | ${f.motor?.general ?? "error"} | ${f.lh ? [f.lh.rendimiento, f.lh.accesibilidad, f.lh.buenas_practicas, f.lh.seo].join("/") : "—"} | ${f.lcp ?? "—"} | ${f.cls ?? "—"} | ${f.kb ?? "—"} | ${(f.top && f.top[0]) || (f.fallos && f.fallos[0]) || f.error || ""} |`).join("\n") + "\n";
-writeFileSync(join(dir, `${hoy}-sitio-completo.md`), md, "utf8");
-writeFileSync(join(dir, `${hoy}-sitio-completo.json`), JSON.stringify(filas, null, 1), "utf8");
-console.log("Informe:", join(dir, `${hoy}-sitio-completo.md`));
+const host = new URL(base).hostname;
+writeFileSync(join(dir, `${hoy}-${host}-sitio-completo.md`), md, "utf8");
+writeFileSync(join(dir, `${hoy}-${host}-sitio-completo.json`), JSON.stringify(filas, null, 1), "utf8");
+console.log("Informe:", join(dir, `${hoy}-${host}-sitio-completo.md`));
